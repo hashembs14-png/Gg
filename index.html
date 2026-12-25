@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة ساعات وأوردرات الشغل</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:16px;
+ font-family:Arial,sans-serif;
+ background:#101827;color:white
+}
+.container{max-width:500px;margin:auto}
+h2{text-align:center;color:#38bdf8}
+.card{
+ background:#1e293b;padding:16px;
+ border-radius:14px;margin:14px 0
+}
+label{display:block;margin:12px 0 6px}
+input{
+ width:100%;padding:13px;border:0;
+ border-radius:9px;font-size:17px;
+ background:#334155;color:white
+}
+button{
+ border:0;padding:12px;border-radius:9px;
+ font-size:16px;cursor:pointer
+}
+.add{width:100%;background:#0ea5e9;color:white;margin-top:16px}
+.stats{
+ display:grid;grid-template-columns:1fr 1fr;gap:10px
+}
+.stat{
+ background:#334155;padding:15px;
+ border-radius:10px;text-align:center
+}
+.stat b{display:block;color:#38bdf8;font-size:22px;margin-top:8px}
+.item{
+ background:#334155;padding:13px;
+ border-radius:10px;margin:10px 0
+}
+.actions{display:flex;gap:8px;margin-top:10px}
+.edit{background:#eab308;flex:1}
+.delete{background:#ef4444;color:white;flex:1}
+.small{color:#cbd5e1;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h2>⏱️ حساب ساعات وأوردرات الشغل</h2>
+
+<div class="card">
+ <h3>إضافة يوم جديد</h3>
+
+ <label>التاريخ</label>
+ <input type="date" id="date">
+
+ <label>عدد الساعات</label>
+ <input type="number" id="hours" min="0" placeholder="مثلاً 9">
+
+ <label>عدد الدقائق</label>
+ <input type="number" id="minutes" min="0" max="59" placeholder="مثلاً 30">
+
+ <label>عدد الأوردرات</label>
+ <input type="number" id="orders" min="0" placeholder="مثلاً 25">
+
+ <button class="add" onclick="saveDay()">حفظ اليوم</button>
+</div>
+
+<div class="card">
+ <h3>📊 الإجمالي الكلي</h3>
+ <div class="stats">
+  <div class="stat">إجمالي الساعات
+   <b id="totalTime">0</b>
+  </div>
+  <div class="stat">إجمالي الأوردرات
+   <b id="totalOrders">0</b>
+  </div>
+  <div class="stat">عدد أيام العمل
+   <b id="totalDays">0</b>
+  </div>
+  <div class="stat">أوردر / ساعة
+   <b id="average">0</b>
+  </div>
+ </div>
+</div>
+
+<div class="card">
+ <h3>📅 سجل الأيام</h3>
+ <div id="records"></div>
+</div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("workData") || "[]");
+let editIndex = -1;
+
+document.getElementById("date").value =
+ new Date().toLocaleDateString("en-CA");
+
+function saveDay(){
+ let date=document.getElementById("date").value;
+ let h=Number(document.getElementById("hours").value);
+ let m=Number(document.getElementById("minutes").value);
+ let o=Number(document.getElementById("orders").value);
+
+ if(!date || !document.getElementById("hours").value ||
+    !document.getElementById("minutes").value ||
+    document.getElementById("orders").value===""){
+  alert("من فضلك املأ كل البيانات");
+  return;
+ }
+
+ if(h<0 || m<0 || m>59 || o<0){
+  alert("راجع الأرقام المدخلة");
+  return;
+ }
+
+ let record={date,h,m,o};
+
+ if(editIndex===-1){
+  data.push(record);
+ }else{
+  data[editIndex]=record;
+  editIndex=-1;
+  document.querySelector(".add").innerText="حفظ اليوم";
+ }
+
+ localStorage.setItem("workData",JSON.stringify(data));
+
+ document.getElementById("hours").value="";
+ document.getElementById("minutes").value="";
+ document.getElementById("orders").value="";
+ document.getElementById("date").value=
+ new Date().toLocaleDateString("en-CA");
+
+ render();
+}
+
+function editDay(i){
+ let x=data[i];
+ document.getElementById("date").value=x.date;
+ document.getElementById("hours").value=x.h;
+ document.getElementById("minutes").value=x.m;
+ document.getElementById("orders").value=x.o;
+ editIndex=i;
+ document.querySelector(".add").innerText="حفظ التعديلات";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteDay(i){
+ if(confirm("متأكد إنك عايز تحذف اليوم؟")){
+  data.splice(i,1);
+  localStorage.setItem("workData",JSON.stringify(data));
+  render();
+ }
+}
+
+function render(){
+ let totalMinutes=0,totalOrders=0;
+ data.forEach(x=>{
+  totalMinutes+=x.h*60+x.m;
+  totalOrders+=x.o;
+ });
+
+ let hours=Math.floor(totalMinutes/60);
+ let mins=totalMinutes%60;
+
+ document.getElementById("totalTime").innerText=
+ hours+" ساعة و "+mins+" دقيقة";
+
+ document.getElementById("totalOrders").innerText=totalOrders;
+ document.getElementById("totalDays").innerText=data.length;
+ document.getElementById("average").innerText=
+ totalMinutes ? (totalOrders/(totalMinutes/60)).toFixed(2):0;
+
+ document.getElementById("records").innerHTML=
+ data.map((x,i)=>`
+ <div class="item">
+  <b>📆 ${x.date}</b>
+  <p>⏱️ ${x.h} ساعة و ${x.m} دقيقة</p>
+  <p>📦 الأوردرات: ${x.o}</p>
+  <div class="actions">
+   <button class="edit" onclick="editDay(${i})">تعديل</button>
+   <button class="delete" onclick="deleteDay(${i})">حذف</button>
+  </div>
+ </div>
+ `).reverse().join("") || "<p class='small'>لسه مفيش أيام مسجلة</p>";
+}
+
+render();
+</script>
+</body>
+</html>
